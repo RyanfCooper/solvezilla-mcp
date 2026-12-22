@@ -1,0 +1,39 @@
+[Unit]
+Description=SolveZilla Free-tier Remote MCP & OpenAPI Server (mcp.solvezilla.com)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=solvezilla-mcp
+Group=solvezilla-mcp
+WorkingDirectory=/opt/solvezilla-mcp
+Environment=MCP_HOST=127.0.0.1
+Environment=MCP_PORT=8724
+Environment=MCP_PUBLIC_URL=https://mcp.solvezilla.com
+Environment=MCP_MAX_CONCURRENCY=2
+Environment=MCP_RATE_LIMIT_RPM=30
+Environment=MCP_WORKER_MEM_MB=768
+Environment=HOME=/nonexistent
+Environment=SOLVEZILLA_LICENSE_FILE=NONE
+Environment=TALUSBOUND_LICENSE_FILE=NONE
+ExecStart=/opt/solvezilla-mcp/.venv/bin/python -m solvezilla_mcp.server
+Restart=always
+RestartSec=3
+
+# Hard host isolation so public Free solves cannot contend with co-hosted apps
+CPUQuota=150%
+MemoryMax=1536M
+TasksMax=64
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=no
+
+[Install]
+WantedBy=multi-user.target
