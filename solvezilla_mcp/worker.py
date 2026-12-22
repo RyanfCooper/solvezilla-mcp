@@ -331,7 +331,10 @@ def _run_exact_bundle_check(model: Any, res: Any, deadline_s: float = 4.0) -> di
     st = str(res.status)
     if st in ("optimal", "infeasible", "unbounded", "optimal_within_tolerance", "gap_limit"):
         try:
-            from talus_checker import verify_bundle
+            try:
+                from solvezilla_checker import verify_bundle
+            except ImportError:
+                from talus_checker import verify_bundle
             from talusbound.certificate_coverage import write_proof_bundle
 
             with tempfile.TemporaryDirectory() as td:

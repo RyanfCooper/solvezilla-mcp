@@ -248,6 +248,7 @@ def _run_sandboxed_worker(action: str, args: dict[str, Any]) -> dict[str, Any]:
         clean_env = {
             "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
             "HOME": "/nonexistent",
+            "XDG_RUNTIME_DIR": "/nonexistent",
             "PYTHONUTF8": "1",
             "PYTHONDONTWRITEBYTECODE": "1",
             "SOLVEZILLA_LICENSE_FILE": "NONE",
