@@ -1,0 +1,25 @@
+services:
+  solvezilla-mcp:
+    build:
+      context: .
+      args:
+        SOLVEZILLA_VERSION: "1.0.23"
+    container_name: solvezilla-mcp
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    ports:
+      - "127.0.0.1:8724:8724"
+    environment:
+      MCP_PUBLIC_URL: "https://mcp.solvezilla.com"
+      MCP_MAX_CONCURRENCY: "2"
+      MCP_RATE_LIMIT_RPM: "30"
+      MCP_WORKER_MEM_MB: "768"
+    cpus: "1.5"
+    mem_limit: "1536m"
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
