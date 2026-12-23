@@ -407,30 +407,64 @@ LANDING_HTML = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SolveZilla MCP &amp; Free Optimization API</title>
+<title>SolveZilla · Hosted Free MCP &amp; Optimization API</title>
 <style>
-body{{font-family:Inter,system-ui,-apple-system,sans-serif;background:#07080B;color:#F3F5F8;max-width:820px;margin:48px auto;padding:0 20px;line-height:1.6}}
-h1,h2{{letter-spacing:-.03em}} .accent{{color:#FF6A3D}} a{{color:#45C1FF}}
-pre{{background:#11141B;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:.88rem}}
-.card{{background:#0C0E13;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px 20px;margin:18px 0}}
+*{{box-sizing:border-box}}
+body{{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:#07080B;color:#F3F5F8;line-height:1.6;-webkit-font-smoothing:antialiased}}
+header{{border-bottom:1px solid rgba(255,255,255,.1);background:rgba(1,26,66,.78);backdrop-filter:blur(12px)}}
+.nav{{max-width:960px;margin:0 auto;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}}
+.brand{{font-weight:700;font-size:1.25rem;letter-spacing:-.03em;color:#F3F5F8;text-decoration:none}}
+.nav-links{{display:flex;gap:18px;font-size:.9rem}}
+.nav-links a{{color:#c7d2e4;text-decoration:none}} .nav-links a:hover{{color:#fff}}
+.hero{{background:linear-gradient(to top,#ff8a2426 0%,#d94e5e26 20%,#77387f38 42%,#17266770 72%,#011a42 100%);border-bottom:1px solid rgba(63,120,189,.35);padding:56px 20px 48px}}
+.wrap{{max-width:960px;margin:0 auto}}
+h1{{margin:0 0 12px;font-size:clamp(2rem,4.5vw,3rem);line-height:1.08;letter-spacing:-.04em}}
+.grad{{background:linear-gradient(100deg,#ff6a3d 0%,#ffb341 100%);-webkit-background-clip:text;background-clip:text;color:transparent}}
+.lede{{color:#d3dae6;font-size:1.08rem;max-width:42em;margin:0 0 22px}}
+.pills{{display:flex;flex-wrap:wrap;gap:10px}}
+.pills a{{display:inline-flex;align-items:center;padding:9px 15px;border:1px solid rgba(255,255,255,.22);border-radius:10px;background:rgba(4,18,44,.9);color:#F3F5F8;text-decoration:none;font-size:.92rem;font-weight:500}}
+.pills a:hover{{border-color:#ff8a24;background:rgba(9,31,72,.96)}}
+main{{padding:32px 20px 64px}}
+h2{{letter-spacing:-.03em;margin-top:0;font-size:1.3rem}} a{{color:#45C1FF}}
+.card{{background:linear-gradient(155deg,rgba(10,33,87,.24),#0C0E13);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:22px 24px;margin:18px 0}}
+code{{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.88em;background:rgba(255,255,255,.06);padding:2px 6px;border-radius:6px}}
 </style>
 </head>
 <body>
-<h1>SolveZilla <span class="accent">MCP &amp; Free API</span></h1>
-<p>Connect <strong>Claude</strong>, <strong>ChatGPT</strong>, or <strong>Gemini / Antigravity</strong> to an exact-certified LP, MIP, and Convex QP solver — zero install, zero model retention.</p>
-<div class="card">
-<h2>Endpoints</h2>
-<ul>
-  <li><strong>Remote MCP (Streamable HTTP JSON-RPC 2.0):</strong> <code>{PUBLIC_URL}/mcp</code></li>
-  <li><strong>OpenAPI 3.1 Schema (ChatGPT Actions / Gemini Tools):</strong> <a href="/openapi.json"><code>{PUBLIC_URL}/openapi.json</code></a></li>
-  <li><strong>Limits &amp; Pricing:</strong> <a href="/v1/limits"><code>{PUBLIC_URL}/v1/limits</code></a> · <strong>Health:</strong> <a href="/healthz"><code>/healthz</code></a></li>
-</ul>
-</div>
-<div class="card">
-<h2>Free Hosted Caps &amp; Scaling Up</h2>
-<p>Free hosted solves cover up to <strong>2,000 variables, 2,000 constraints, 40,000 nonzeros, 1 thread, 10 seconds</strong> with exact rational verification via Apache-2.0 <code>solvezilla-checker</code>.</p>
-<p>Need larger models, multi-threading, or 100% private offline runs? Run locally on your own hardware (<code>pip install solvezilla</code>, $99/mo Pro or $0 Academic) or manage worker licenses at <a href="https://license.solvezilla.com/account">license.solvezilla.com</a>.</p>
-</div>
+<header><div class="nav">
+  <a class="brand" href="https://solvezilla.com/">SolveZilla</a>
+  <nav class="nav-links">
+    <a href="https://solvezilla.com/benchmarks/">Benchmarks</a>
+    <a href="https://solvezilla.com/#get-started">Local AI Setup</a>
+    <a href="https://solvezilla.com/#pricing">Pricing</a>
+    <a href="https://solvezilla.com/checker/">Checker</a>
+    <a href="https://license.solvezilla.com/account">Account</a>
+  </nav>
+</div></header>
+<section class="hero"><div class="wrap">
+  <h1>Exact-verified <span class="grad">MCP &amp; Free API.</span></h1>
+  <p class="lede">Connect <strong>Claude</strong>, <strong>ChatGPT</strong>, or <strong>Gemini / Antigravity</strong> to SolveZilla for exact-certified LP, MIP, and Convex QP solves — zero install, zero model retention.</p>
+  <div class="pills">
+    <a href="https://solvezilla.com/#get-started">Run locally with Codex →</a>
+    <a href="https://solvezilla.com/#get-started">Run locally with Claude Code →</a>
+    <a href="https://solvezilla.com/#get-started">Run locally with Antigravity →</a>
+  </div>
+</div></section>
+<main><div class="wrap">
+  <div class="card">
+    <h2>Live Endpoints</h2>
+    <ul>
+      <li><strong>Remote MCP (Streamable HTTP JSON-RPC 2.0):</strong> <code>{PUBLIC_URL}/mcp</code></li>
+      <li><strong>OpenAPI 3.1 Schema (ChatGPT Actions / Gemini Tools):</strong> <a href="/openapi.json"><code>{PUBLIC_URL}/openapi.json</code></a></li>
+      <li><strong>Limits &amp; Pricing:</strong> <a href="/v1/limits"><code>{PUBLIC_URL}/v1/limits</code></a> · <strong>Health:</strong> <a href="/healthz"><code>/healthz</code></a></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Free Hosted Caps &amp; Scaling Up</h2>
+    <p>Free hosted solves cover up to <strong>2,000 variables, 2,000 constraints, 40,000 nonzeros, 1 thread, 10 seconds</strong> with exact rational verification via Apache-2.0 <a href="https://solvezilla.com/checker/">SolveZilla Checker</a>.</p>
+    <p>Need unlimited solve time, &gt;2,000 variables, multi-threading, or 100% private offline solves? Install locally with your AI agent at <a href="https://solvezilla.com/#get-started">solvezilla.com/#get-started</a> (<code>pip install --only-binary=:all: solvezilla</code>) or activate Pro ($99/mo, $0 Academic) at <a href="https://solvezilla.com/#pricing">solvezilla.com/#pricing</a>.</p>
+  </div>
+</div></main>
 </body></html>
 """
 

@@ -22,8 +22,8 @@ Restart=always
 RestartSec=3
 
 # Hard host isolation so public Free solves cannot contend with co-hosted apps
-CPUQuota=150%
-MemoryMax=1536M
+CPUQuota=100%
+MemoryMax=1024M
 TasksMax=64
 NoNewPrivileges=yes
 PrivateTmp=yes
