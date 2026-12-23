@@ -537,32 +537,76 @@ class SolveZillaMCPHandler(BaseHTTPRequestHandler):
             return xff.split(",")[0].strip()
         return self.client_address[0]
 
-    def _send_bytes(self, status: int, content_type: str, body: bytes) -> None:
+    def _send_bytes(self, status: int, content_type: str, body: bytes, extra_headers: dict[str, str] | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept, Mcp-Session-Id, Authorization")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, HEAD, OPTIONS")
+        self.send_header(
+            "Access-Control-Allow-Headers",
+            "Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, Authorization",
+        )
+        self.send_header("Access-Control-Expose-Headers", "Mcp-Session-Id, MCP-Protocol-Version")
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
     def _send_json(self, status: int, obj: Any) -> None:
         self._send_bytes(status, "application/json; charset=utf-8", json.dumps(obj).encode("utf-8"))
 
+    def _read_chunked_body(self) -> tuple[bytes | None, str | None]:
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            size_line = self.rfile.readline(128)
+            if not size_line:
+                return None, "Truncated chunked body"
+            size_str = size_line.split(b";", 1)[0].strip()
+            try:
+                chunk_len = int(size_str, 16)
+            except ValueError:
+                return None, "Invalid chunk size"
+            if chunk_len < 0 or total + chunk_len > MAX_BODY_BYTES:
+                return None, f"Payload exceeds max allowed size ({MAX_BODY_BYTES} bytes)"
+            if chunk_len == 0:
+                # Consume trailing headers / final CRLF
+                while True:
+                    trailer = self.rfile.readline(4096)
+                    if not trailer or trailer in (b"\r\n", b"\n"):
+                        break
+                break
+            data = self.rfile.read(chunk_len)
+            if len(data) != chunk_len:
+                return None, "Truncated chunk data"
+            chunks.append(data)
+            total += chunk_len
+            crlf = self.rfile.readline(4)
+            if crlf not in (b"\r\n", b"\n"):
+                return None, "Malformed chunk terminator"
+        return b"".join(chunks), None
+
     def _read_json_body(self) -> tuple[Any | None, str | None]:
-        raw_len = self.headers.get("Content-Length")
-        if raw_len is None:
-            return None, "Missing Content-Length header"
-        try:
-            length = int(raw_len)
-        except ValueError:
-            return None, "Invalid Content-Length header"
-        if length < 0 or length > MAX_BODY_BYTES:
-            return None, f"Payload exceeds max allowed size ({MAX_BODY_BYTES} bytes)"
-        raw = self.rfile.read(length)
+        te = (self.headers.get("Transfer-Encoding") or "").lower()
+        if "chunked" in te:
+            raw, err = self._read_chunked_body()
+            if err is not None or raw is None:
+                return None, err or "Chunked read error"
+        else:
+            raw_len = self.headers.get("Content-Length")
+            if raw_len is None:
+                return None, "Missing Content-Length header"
+            try:
+                length = int(raw_len)
+            except ValueError:
+                return None, "Invalid Content-Length header"
+            if length < 0 or length > MAX_BODY_BYTES:
+                return None, f"Payload exceeds max allowed size ({MAX_BODY_BYTES} bytes)"
+            raw = self.rfile.read(length)
         try:
             return json.loads(raw.decode("utf-8")), None
         except Exception as exc:
@@ -570,6 +614,13 @@ class SolveZillaMCPHandler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self) -> None:
         self._send_bytes(HTTPStatus.NO_CONTENT, "text/plain", b"")
+
+    def do_DELETE(self) -> None:
+        path = urlparse(self.path).path.rstrip("/") or "/"
+        if path == "/mcp":
+            self._send_bytes(HTTPStatus.NO_CONTENT, "text/plain", b"")
+            return
+        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
     def do_HEAD(self) -> None:
         path = urlparse(self.path).path.rstrip("/") or "/"
@@ -609,17 +660,38 @@ class SolveZillaMCPHandler(BaseHTTPRequestHandler):
             self.send_header("Location", "https://solvezilla.com/terms/")
             self.send_header("Content-Length", "0")
             self.end_headers()
-        elif path == "/mcp":
+        elif path in ("/.well-known/mcp/server-card.json", "/.well-known/mcp"):
             self._send_json(
                 HTTPStatus.OK,
                 {
-                    "service": SERVER_NAME,
-                    "protocol": "MCP Streamable HTTP (JSON-RPC 2.0 via POST /mcp)",
+                    "serverInfo": {"name": SERVER_NAME, "version": __version__},
                     "protocolVersion": MCP_PROTOCOL_VERSION,
-                    "openapi": f"{PUBLIC_URL}/openapi.json",
-                    "website": "https://solvezilla.com/",
+                    "transport": {"type": "streamable-http", "endpoint": f"{PUBLIC_URL}/mcp"},
+                    "authentication": {"type": "none"},
+                    "tools": TOOLS_SCHEMA,
                 },
             )
+        elif path == "/mcp":
+            accept = (self.headers.get("Accept") or "").lower()
+            if "text/event-stream" in accept and "application/json" not in accept:
+                # Per MCP Streamable HTTP 2025-03-26: return 405 when server has no GET SSE stream.
+                self._send_bytes(
+                    HTTPStatus.METHOD_NOT_ALLOWED,
+                    "application/json; charset=utf-8",
+                    json.dumps({"error": "Use POST /mcp for Streamable HTTP JSON-RPC requests"}).encode("utf-8"),
+                    extra_headers={"Allow": "POST, DELETE, OPTIONS"},
+                )
+            else:
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "service": SERVER_NAME,
+                        "protocol": "MCP Streamable HTTP (JSON-RPC 2.0 via POST /mcp)",
+                        "protocolVersion": MCP_PROTOCOL_VERSION,
+                        "openapi": f"{PUBLIC_URL}/openapi.json",
+                        "website": "https://solvezilla.com/",
+                    },
+                )
         else:
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 

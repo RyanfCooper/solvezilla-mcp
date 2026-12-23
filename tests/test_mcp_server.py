@@ -199,3 +199,25 @@ def test_openai_challenge_and_busy_upsell(live_server: str, monkeypatch):
     finally:
         for _ in acquired_all:
             srv._SOLVE_SEMAPHORE.release()
+
+
+def test_chunked_transfer_encoding_mcp_request(live_server: str):
+    import http.client
+    from urllib.parse import urlparse
+
+    u = urlparse(live_server)
+    conn = http.client.HTTPConnection(u.hostname, u.port, timeout=10)
+    payload = json.dumps({"jsonrpc": "2.0", "id": 99, "method": "initialize", "params": {}}).encode("utf-8")
+    chunked = f"{len(payload):x}\r\n".encode("ascii") + payload + b"\r\n0\r\n\r\n"
+    conn.putrequest("POST", "/mcp")
+    conn.putheader("Content-Type", "application/json")
+    conn.putheader("Accept", "application/json, text/event-stream")
+    conn.putheader("Transfer-Encoding", "chunked")
+    conn.endheaders()
+    conn.send(chunked)
+    resp = conn.getresponse()
+    body = json.loads(resp.read().decode("utf-8"))
+    conn.close()
+    assert resp.status == 200
+    assert body["id"] == 99
+    assert body["result"]["serverInfo"]["name"] == "solvezilla-mcp"
