@@ -407,16 +407,20 @@ LANDING_HTML = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" href="/favicon.png" type="image/png">
+<meta name="theme-color" content="#07080B">
+<link rel="icon" href="/favicon.ico?v=logo2" sizes="any">
+<link rel="icon" href="/favicon.svg?v=logo2" type="image/svg+xml">
+<link rel="icon" href="/favicon.png?v=logo2" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=logo2">
 <title>SolveZilla · Hosted Free MCP &amp; Optimization API</title>
 <style>
 *{{box-sizing:border-box}}
 body{{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:#07080B;color:#F3F5F8;line-height:1.6;-webkit-font-smoothing:antialiased}}
 header{{border-bottom:1px solid rgba(255,255,255,.1);background:rgba(1,26,66,.78);backdrop-filter:blur(12px)}}
 .nav{{max-width:960px;margin:0 auto;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}}
-.brand{{font-weight:700;font-size:1.25rem;letter-spacing:-.03em;color:#F3F5F8;text-decoration:none}}
-.nav-links{{display:flex;gap:18px;font-size:.9rem}}
+.brand{{display:inline-flex;align-items:center;font-weight:700;font-size:1.25rem;letter-spacing:-.03em;color:#F3F5F8;text-decoration:none}}
+.brand img{{display:block;height:32px;width:auto}}
+.nav-links{{display:flex;gap:18px;font-size:.9rem;flex-wrap:wrap}}
 .nav-links a{{color:#c7d2e4;text-decoration:none}} .nav-links a:hover{{color:#fff}}
 .hero{{background:linear-gradient(to top,#ff8a2426 0%,#d94e5e26 20%,#77387f38 42%,#17266770 72%,#011a42 100%);border-bottom:1px solid rgba(63,120,189,.35);padding:56px 20px 48px}}
 .wrap{{max-width:960px;margin:0 auto}}
@@ -434,9 +438,10 @@ code{{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.88em;
 </head>
 <body>
 <header><div class="nav">
-  <a class="brand" href="https://solvezilla.com/">SolveZilla</a>
+  <a class="brand" href="https://solvezilla.com/"><img src="/static/solvezilla-logo-light.svg?v=logo2" alt="SolveZilla" width="156" height="32"></a>
   <nav class="nav-links">
     <a href="https://solvezilla.com/benchmarks/">Benchmarks</a>
+    <a href="https://solvezilla.com/plugins/">AI Plugins</a>
     <a href="https://solvezilla.com/#get-started">Local AI Setup</a>
     <a href="https://solvezilla.com/#pricing">Pricing</a>
     <a href="https://solvezilla.com/checker/">Checker</a>
@@ -544,7 +549,8 @@ class SolveZillaMCPHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        if not extra_headers or "Cache-Control" not in extra_headers:
+            self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, HEAD, OPTIONS")
@@ -643,13 +649,30 @@ class SolveZillaMCPHandler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", LANDING_HTML.encode("utf-8"))
         elif path == "/healthz":
             self._send_json(HTTPStatus.OK, {"ok": True, "service": SERVER_NAME, "version": __version__})
-        elif path in ("/favicon.ico", "/favicon.png"):
-            fname = "favicon.ico" if path.endswith(".ico") else "favicon.png"
-            ctype = "image/x-icon" if fname.endswith(".ico") else "image/png"
+        elif path in (
+            "/favicon.ico",
+            "/favicon.png",
+            "/favicon.svg",
+            "/apple-touch-icon.png",
+            "/static/solvezilla-logo-light.svg",
+        ):
+            static_map = {
+                "/favicon.ico": ("favicon.ico", "image/x-icon"),
+                "/favicon.png": ("favicon.png", "image/png"),
+                "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+                "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png"),
+                "/static/solvezilla-logo-light.svg": ("solvezilla-logo-light.svg", "image/svg+xml"),
+            }
+            fname, ctype = static_map[path]
             fpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", fname)
             if os.path.isfile(fpath):
                 with open(fpath, "rb") as fp:
-                    self._send_bytes(HTTPStatus.OK, ctype, fp.read())
+                    self._send_bytes(
+                        HTTPStatus.OK,
+                        ctype,
+                        fp.read(),
+                        extra_headers={"Cache-Control": "public, max-age=3600"},
+                    )
             else:
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
         elif path == "/openapi.json":
