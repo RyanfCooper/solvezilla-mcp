@@ -100,14 +100,24 @@ def _upgrade_payload(reason: str, limits_used: dict[str, Any] | None = None) -> 
             "hosted_max_seconds": FREE_MAX_SECONDS,
         },
         "upgrade_options": {
-            "self_hosted_local": {
-                "summary": "Run SolveZilla privately on your own machine or servers with unlimited model size and CPU threads.",
+            "run_locally_with_ai": {
+                "summary": "Download SolveZilla to your own computer and keep using it with Claude Code, Codex, or Antigravity — zero server queue, no 10-second cap, and 100% private local solves (Free up to 2,000 vars, unlimited with Pro).",
+                "starter_kit_url": "https://solvezilla.com/#get-started",
                 "install": "pip install --only-binary=:all: solvezilla",
-                "pricing": "$99/mo or $999/yr per workstation or worker ($0 for Academic)",
+            },
+            "self_hosted_pro": {
+                "summary": "Run your own unlimited multi-threaded SolveZilla solver locally or on your own server/container.",
+                "install": "pip install --only-binary=:all: solvezilla",
+                "pricing": "$99/mo or $999/yr per workstation or worker ($0 for verified Academic)",
+                "pricing_url": "https://solvezilla.com/#pricing",
                 "url": "https://license.solvezilla.com/account",
             },
+            "academic": {
+                "pricing": "$0 for verified students and faculty",
+                "url": "https://license.solvezilla.com/academic",
+            },
             "hosted_cloud_pro": {
-                "summary": "Need larger models, longer time limits, or multi-threaded remote solves directly from ChatGPT, Claude, or Gemini?",
+                "summary": "Need larger models, longer time limits, or dedicated multi-threaded remote workers?",
                 "pricing": "Transparent flat worker pricing — a fraction of legacy commercial solvers",
                 "url": "https://solvezilla.com/licensing/",
             },
@@ -115,8 +125,8 @@ def _upgrade_payload(reason: str, limits_used: dict[str, Any] | None = None) -> 
     }
 
 
-def _tier_footer(n_vars: int, n_cons: int, n_nnz: int, exact_verified: bool) -> dict[str, Any]:
-    return {
+def _tier_footer(n_vars: int, n_cons: int, n_nnz: int, exact_verified: bool, status: str = "") -> dict[str, Any]:
+    footer: dict[str, Any] = {
         "tier": "free_hosted",
         "exact_verified": exact_verified,
         "limits_used": {
@@ -131,12 +141,22 @@ def _tier_footer(n_vars: int, n_cons: int, n_nnz: int, exact_verified: bool) -> 
             "nonzeros": FREE_MAX_NNZ,
             "hosted_seconds": FREE_MAX_SECONDS,
         },
+        "run_locally_with_ai": "https://solvezilla.com/#get-started",
+        "pricing_and_pro": "https://solvezilla.com/#pricing",
+        "manage_license": "https://license.solvezilla.com/account",
         "scale_up": (
-            "Need >2,000 variables, multi-threading, or private local runs? "
-            "Self-host SolveZilla on your own hardware (`pip install solvezilla`, $99/mo Pro or $0 Academic) "
-            "or get a Pro Worker key at https://license.solvezilla.com/account."
+            "Want unlimited solve time on your own machine with Claude Code, Codex, or Antigravity, "
+            "or >2,000 variables and multi-threading? Start locally at https://solvezilla.com/#get-started "
+            "(`pip install solvezilla`) or activate Pro ($99/mo, $0 Academic) at https://solvezilla.com/#pricing."
         ),
     }
+    if status == "time_limit":
+        footer["time_limit_guidance"] = (
+            "Reached the 10-second cap on the shared Free hosted server. Run SolveZilla locally on your own computer "
+            "(https://solvezilla.com/#get-started) for longer single-thread Free solves, or upgrade to multi-threaded Pro "
+            "(https://solvezilla.com/#pricing)."
+        )
+    return footer
 
 
 def _build_linear_model(spec: dict[str, Any]):
@@ -383,7 +403,7 @@ def _format_solution(model: Any, res: Any, solve_s: float, n_nnz: int, do_verify
         "solution": sol_map,
         "solution_omitted_zeros": bool(sol_map is not None and n_vars > 200),
         "verification": ver,
-        "solvezilla": _tier_footer(n_vars, n_cons, n_nnz, exact_ok),
+        "solvezilla": _tier_footer(n_vars, n_cons, n_nnz, exact_ok, status=str(res.status)),
     }
 
 

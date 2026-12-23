@@ -65,8 +65,17 @@ def test_mcp_lifecycle_and_exact_mip_solve(live_server: str):
 
     code, tools_resp = _http_json(f"{live_server}/mcp", {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
     assert code == 200
-    names = {t["name"] for t in tools_resp["result"]["tools"]}
+    tools = tools_resp["result"]["tools"]
+    names = {t["name"] for t in tools}
     assert names == {"solve_mip", "solve_qp", "solve_model_text", "verify_model_solution", "get_pricing_and_limits"}
+    # Mandatory Anthropic & OpenAI directory annotations on every tool
+    for t in tools:
+        ann = t.get("annotations") or {}
+        assert ann.get("title")
+        assert ann.get("readOnlyHint") is True
+        assert ann.get("destructiveHint") is False
+        assert ann.get("idempotentHint") is True
+        assert ann.get("openWorldHint") is False
 
     # Solve staffing MIP via MCP tools/call
     mip_args = {
@@ -96,7 +105,9 @@ def test_mcp_lifecycle_and_exact_mip_solve(live_server: str):
     assert res["verification"]["primal_exact_ok"] is True
     assert res["verification"]["proof_bundle_verified"] is True
     assert res["solvezilla"]["tier"] == "free_hosted"
-    assert "license.solvezilla.com" in res["solvezilla"]["scale_up"]
+    assert "solvezilla.com/#get-started" in res["solvezilla"]["run_locally_with_ai"]
+    assert "solvezilla.com/#pricing" in res["solvezilla"]["pricing_and_pro"]
+    assert "license.solvezilla.com" in res["solvezilla"]["manage_license"]
 
 
 def test_rest_qp_lp_file_and_verify(live_server: str):
@@ -148,8 +159,10 @@ def test_free_limits_enforced_and_upsells_returned(live_server: str):
     code, res = _http_json(f"{live_server}/v1/solve/mip", big_mip)
     assert code == 200
     assert res["status"] == "free_limit_exceeded"
-    assert "pip install" in res["upgrade_options"]["self_hosted_local"]["install"]
-    assert "license.solvezilla.com" in res["upgrade_options"]["self_hosted_local"]["url"]
+    assert "solvezilla.com/#get-started" in res["upgrade_options"]["run_locally_with_ai"]["starter_kit_url"]
+    assert "pip install" in res["upgrade_options"]["self_hosted_pro"]["install"]
+    assert "license.solvezilla.com" in res["upgrade_options"]["self_hosted_pro"]["url"]
+    assert "solvezilla.com/#pricing" in res["upgrade_options"]["self_hosted_pro"]["pricing_url"]
 
     # Exceeding thread cap or time cap also returns clean upgrade guidance
     code, t_res = _http_json(
@@ -163,3 +176,26 @@ def test_free_limits_enforced_and_upsells_returned(live_server: str):
         {"variables": [{"name": "x", "obj": 1}], "constraints": [], "seconds": 30},
     )
     assert code == 200 and s_res["status"] == "free_limit_exceeded"
+
+
+def test_openai_challenge_and_busy_upsell(live_server: str, monkeypatch):
+    import solvezilla_mcp.server as srv
+
+    monkeypatch.setenv("OPENAI_APPS_CHALLENGE_TOKEN", "openai-verify-token-demo")
+    with urllib.request.urlopen(f"{live_server}/.well-known/openai-apps-challenge", timeout=10) as resp:
+        assert resp.status == 200
+        assert resp.read().decode("utf-8").strip() == "openai-verify-token-demo"
+
+    # Simulate full solver queue -> busy payload points user to local AI starter kit
+    acquired_all = []
+    while srv._SOLVE_SEMAPHORE.acquire(blocking=False):
+        acquired_all.append(True)
+    try:
+        busy = srv._run_sandboxed_worker("solve_mip", {"variables": [], "constraints": []})
+        assert busy["status"] == "busy"
+        assert "solvezilla.com/#get-started" in busy["local_ai_starter_url"]
+        assert "run_locally_with_ai" in busy["next_steps"]
+        assert "self_hosted_pro" in busy["next_steps"]
+    finally:
+        for _ in acquired_all:
+            srv._SOLVE_SEMAPHORE.release()

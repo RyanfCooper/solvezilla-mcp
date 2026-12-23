@@ -1,0 +1,11 @@
+{
+  "name": "solvezilla",
+  "version": "1.0.23",
+  "description": "Exact-certified LP, MIP, and Convex QP optimization solver powered by SolveZilla and open-source SolveZilla Checker.",
+  "mcpServers": {
+    "solvezilla": {
+      "httpUrl": "https://mcp.solvezilla.com/mcp"
+    }
+  },
+  "contextFileName": "GEMINI.md"
+}

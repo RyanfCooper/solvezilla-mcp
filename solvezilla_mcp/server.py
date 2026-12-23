@@ -52,6 +52,34 @@ def _check_rate_limit(client_ip: str) -> bool:
         return True
 
 
+def _local_ai_and_pro_options() -> dict[str, Any]:
+    return {
+        "run_locally_with_ai": {
+            "summary": "Run SolveZilla directly on your own computer with Claude Code, Codex, or Antigravity — zero server queue, no 10-second hosted cap, and your models never leave your machine.",
+            "starter_kit_url": "https://solvezilla.com/#get-started",
+            "direct_install_url": "https://solvezilla.com/#install",
+            "install_command": "pip install --only-binary=:all: solvezilla",
+            "price": "$0 Free up to 2,000 vars / 2,000 constraints / 40,000 nonzeros",
+        },
+        "self_hosted_pro": {
+            "summary": "Run your own unlimited multi-threaded SolveZilla solver on your workstation, server, or container.",
+            "price": "$99/mo or $999/yr per workstation or worker",
+            "limits": "Unlimited variables, constraints, nonzeros, nonlinear terms, and CPU threads",
+            "pricing_url": "https://solvezilla.com/#pricing",
+            "account_url": "https://license.solvezilla.com/account",
+            "licensing_url": "https://solvezilla.com/licensing/",
+        },
+        "academic": {
+            "price": "$0 for verified students and faculty",
+            "url": "https://license.solvezilla.com/academic",
+        },
+        "hosted_cloud_pro": {
+            "summary": "Dedicated multi-threaded remote solver workers for teams and high-volume API/MCP workloads.",
+            "url": "https://solvezilla.com/licensing/",
+        },
+    }
+
+
 def _pricing_and_limits_payload() -> dict[str, Any]:
     return {
         "service": "SolveZilla Hosted Free MCP & OpenAPI Solver",
@@ -66,21 +94,15 @@ def _pricing_and_limits_payload() -> dict[str, Any]:
             "max_seconds_per_solve": 10.0,
             "data_retention": "Zero retention — models are solved in ephemeral memory and immediately discarded.",
         },
-        "upgrade_options": {
-            "self_hosted_pro": {
-                "price": "$99/mo or $999/yr per workstation or worker",
-                "limits": "Unlimited variables, constraints, nonzeros, and CPU threads — 100% private on your own hardware",
-                "install": "pip install --only-binary=:all: solvezilla",
-                "url": "https://license.solvezilla.com/account",
-            },
-            "academic": {
-                "price": "$0 for verified students and faculty",
-                "url": "https://license.solvezilla.com/academic",
-            },
-            "hosted_cloud_pro": {
-                "summary": "Need multi-threaded or large-scale cloud solves via MCP/API?",
-                "url": "https://solvezilla.com/licensing/",
-            },
+        "upgrade_options": _local_ai_and_pro_options(),
+        "links": {
+            "website": "https://solvezilla.com/",
+            "local_ai_starter": "https://solvezilla.com/#get-started",
+            "pricing": "https://solvezilla.com/#pricing",
+            "benchmarks": "https://solvezilla.com/benchmarks/",
+            "checker": "https://solvezilla.com/checker/",
+            "privacy": "https://solvezilla.com/privacy/",
+            "terms": "https://solvezilla.com/terms/",
         },
     }
 
@@ -90,9 +112,16 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "name": "solve_mip",
         "description": (
             "Solve a Linear Program (LP) or Mixed-Integer Linear Program (MIP) with SolveZilla "
-            "and verify the optimum in exact rational arithmetic. Hosted Free tier supports up to "
+            "and verify the solution in exact rational arithmetic. Hosted Free limits: up to "
             "2,000 variables, 2,000 constraints, 40,000 nonzeros, 1 thread, and 10 seconds."
         ),
+        "annotations": {
+            "title": "Solve LP / MIP (Exact Verified)",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "required": ["variables", "constraints"],
@@ -138,8 +167,16 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "name": "solve_qp",
         "description": (
             "Solve a Convex Quadratic Program (minimize/maximize 0.5 * x^T Q x + c^T x + offset "
-            "subject to linear constraints) with exact rational KKT verification (Free cap: 2,000 vars, 10 s)."
+            "subject to linear constraints) with exact rational KKT verification. Hosted Free limits: "
+            "up to 2,000 variables, 2,000 constraints, 40,000 nonzeros, 1 thread, and 10 seconds."
         ),
+        "annotations": {
+            "title": "Solve Convex QP (Exact KKT Verified)",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "required": ["variables", "quad_objective"],
@@ -188,9 +225,17 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
     {
         "name": "solve_model_text",
         "description": (
-            "Solve a raw CPLEX .lp or .mps optimization model string with SolveZilla and return "
-            "exact-verified optimal status, objective, bound, and variable assignments."
+            "Solve a CPLEX .lp or .mps optimization model string with SolveZilla and return "
+            "exact-verified optimal status, objective, bound, and variable assignments. "
+            "Hosted Free limits: up to 256 KiB payload, 2,000 variables, 2,000 constraints, 10 seconds."
         ),
+        "annotations": {
+            "title": "Solve LP / MPS Model File",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "required": ["format", "content"],
@@ -209,6 +254,13 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "Independently audit a candidate solution against a linear/MIP model or .lp/.mps file "
             "in exact rational arithmetic, reporting exact feasibility, objective, and any violated constraints."
         ),
+        "annotations": {
+            "title": "Verify Model Solution (Exact Arithmetic)",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "required": ["solution"],
@@ -225,7 +277,14 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
     },
     {
         "name": "get_pricing_and_limits",
-        "description": "Return SolveZilla hosted Free-tier limits, self-hosted local pricing ($99/mo Pro, $0 Academic), and Cloud Pro upgrade links.",
+        "description": "Return SolveZilla hosted Free limits, local AI agent setup links, and self-hosted Pro / Academic licensing details.",
+        "annotations": {
+            "title": "Get SolveZilla Limits & Local Setup Info",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {"type": "object", "properties": {}},
     },
 ]
@@ -239,8 +298,14 @@ def _run_sandboxed_worker(action: str, args: dict[str, Any]) -> dict[str, Any]:
     if not acquired:
         return {
             "status": "busy",
-            "error": "Hosted Free solver queue is momentarily full. Retry in a few seconds, or run SolveZilla locally with zero wait (`pip install solvezilla`).",
-            "upgrade_url": "https://solvezilla.com/#install",
+            "error": (
+                "The shared Free hosted solver queue is momentarily full. Retry in a few seconds, "
+                "or install SolveZilla locally to run directly from your own computer with Claude Code, "
+                "Codex, or Antigravity (zero queue, no 10-second cap, 100% private)."
+            ),
+            "next_steps": _local_ai_and_pro_options(),
+            "local_ai_starter_url": "https://solvezilla.com/#get-started",
+            "upgrade_url": "https://solvezilla.com/#pricing",
         }
     try:
         # Completely scrub ALL SolveZilla/TalusBound license env vars so Free limits
@@ -278,8 +343,14 @@ def _run_sandboxed_worker(action: str, args: dict[str, Any]) -> dict[str, Any]:
     except subprocess.TimeoutExpired:
         return {
             "status": "time_limit",
-            "error": "Hosted Free solve exceeded the 10-second wall-clock limit. Install SolveZilla locally (`pip install solvezilla`) or upgrade to Pro for longer multi-threaded solves.",
-            "upgrade_url": "https://license.solvezilla.com/account",
+            "error": (
+                "This solve exceeded the 10-second wall-clock cap on the shared Free hosted demo. "
+                "Run SolveZilla locally on your own computer with your AI agent (no 10-second cap, free up to 2,000 vars) "
+                "or upgrade to multi-threaded Pro for larger models."
+            ),
+            "next_steps": _local_ai_and_pro_options(),
+            "local_ai_starter_url": "https://solvezilla.com/#get-started",
+            "upgrade_url": "https://solvezilla.com/#pricing",
         }
     finally:
         _SOLVE_SEMAPHORE.release()
@@ -382,9 +453,10 @@ def _handle_mcp_rpc(msg: dict[str, Any]) -> dict[str, Any] | None:
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": {"name": SERVER_NAME, "version": __version__},
                 "instructions": (
-                    "Use SolveZilla tools to solve LP, MIP, and Convex QP models with exact rational verification. "
-                    "If a solve hits a hosted Free-tier limit, present both the self-hosted (`pip install solvezilla`, "
-                    "$99/mo Pro or $0 Academic) and hosted Cloud Pro options clearly to the user."
+                    "SolveZilla solves LP, MIP, and Convex QP optimization models and verifies solutions "
+                    "in exact rational arithmetic via solvezilla-checker. Hosted Free limits are 2,000 variables, "
+                    "2,000 constraints, 40,000 nonzeros, 1 thread, and 10 seconds per solve. Report the exact "
+                    "status, objective, bound, verification result, and any limit or busy guidance returned by the tool."
                 ),
             },
         }
@@ -465,6 +537,18 @@ class SolveZillaMCPHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self) -> None:
         self._send_bytes(HTTPStatus.NO_CONTENT, "text/plain", b"")
 
+    def do_HEAD(self) -> None:
+        path = urlparse(self.path).path.rstrip("/") or "/"
+        if path in ("/", "/healthz", "/mcp", "/openapi.json", "/v1/limits"):
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        self.send_response(HTTPStatus.NOT_FOUND)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def do_GET(self) -> None:
         path = urlparse(self.path).path.rstrip("/") or "/"
         if path == "/":
@@ -475,6 +559,22 @@ class SolveZillaMCPHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, _openapi_spec())
         elif path == "/v1/limits":
             self._send_json(HTTPStatus.OK, _pricing_and_limits_payload())
+        elif path == "/.well-known/openai-apps-challenge":
+            token = os.environ.get("OPENAI_APPS_CHALLENGE_TOKEN", "").strip()
+            if token:
+                self._send_bytes(HTTPStatus.OK, "text/plain; charset=utf-8", (token + "\n").encode("utf-8"))
+            else:
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "Challenge token not configured"})
+        elif path == "/privacy":
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", "https://solvezilla.com/privacy/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        elif path == "/terms":
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", "https://solvezilla.com/terms/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
         elif path == "/mcp":
             self._send_json(
                 HTTPStatus.OK,
@@ -483,6 +583,7 @@ class SolveZillaMCPHandler(BaseHTTPRequestHandler):
                     "protocol": "MCP Streamable HTTP (JSON-RPC 2.0 via POST /mcp)",
                     "protocolVersion": MCP_PROTOCOL_VERSION,
                     "openapi": f"{PUBLIC_URL}/openapi.json",
+                    "website": "https://solvezilla.com/",
                 },
             )
         else:
@@ -495,7 +596,13 @@ class SolveZillaMCPHandler(BaseHTTPRequestHandler):
                 HTTPStatus.TOO_MANY_REQUESTS,
                 {
                     "status": "rate_limited",
-                    "error": f"Free hosted rate limit ({RATE_LIMIT_RPM} requests/min) exceeded. Run locally with zero rate limits (`pip install solvezilla`).",
+                    "error": (
+                        f"Shared Free hosted rate limit ({RATE_LIMIT_RPM} requests/min) exceeded. "
+                        "Download and run SolveZilla locally on your computer with Claude Code, Codex, or Antigravity "
+                        "for zero rate limits and 100% private solves."
+                    ),
+                    "next_steps": _local_ai_and_pro_options(),
+                    "local_ai_starter_url": "https://solvezilla.com/#get-started",
                     "upgrade_url": "https://solvezilla.com/#install",
                 },
             )

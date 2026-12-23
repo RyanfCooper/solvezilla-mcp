@@ -16,6 +16,7 @@ services:
       MCP_MAX_CONCURRENCY: "2"
       MCP_RATE_LIMIT_RPM: "30"
       MCP_WORKER_MEM_MB: "768"
+      OPENAI_APPS_CHALLENGE_TOKEN: "${OPENAI_APPS_CHALLENGE_TOKEN:-}"
     cpus: "1.5"
     mem_limit: "1536m"
     pids_limit: 64
