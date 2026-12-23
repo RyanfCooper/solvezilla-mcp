@@ -1,0 +1,17 @@
+mcp.solvezilla.com {
+	request_body {
+		max_size 320KB
+	}
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+	reverse_proxy 127.0.0.1:8724 {
+		transport http {
+			read_timeout 20s
+			write_timeout 20s
+		}
+	}
+}

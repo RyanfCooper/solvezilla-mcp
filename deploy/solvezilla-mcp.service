@@ -17,6 +17,7 @@ Environment=MCP_WORKER_MEM_MB=768
 Environment=HOME=/nonexistent
 Environment=SOLVEZILLA_LICENSE_FILE=NONE
 Environment=TALUSBOUND_LICENSE_FILE=NONE
+EnvironmentFile=-/etc/solvezilla-mcp/env
 ExecStart=/opt/solvezilla-mcp/.venv/bin/python -m solvezilla_mcp.server
 Restart=always
 RestartSec=3
