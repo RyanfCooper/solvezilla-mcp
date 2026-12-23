@@ -440,6 +440,7 @@ code{{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.88em;
     <a href="https://solvezilla.com/#get-started">Local AI Setup</a>
     <a href="https://solvezilla.com/#pricing">Pricing</a>
     <a href="https://solvezilla.com/checker/">Checker</a>
+    <a href="https://github.com/solvezilla/solvezilla-mcp">GitHub</a>
     <a href="https://license.solvezilla.com/account">Account</a>
   </nav>
 </div></header>
@@ -447,9 +448,9 @@ code{{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.88em;
   <h1>Exact-verified <span class="grad">MCP &amp; Free API.</span></h1>
   <p class="lede">Connect <strong>Claude</strong>, <strong>ChatGPT</strong>, or <strong>Gemini / Antigravity</strong> to SolveZilla for exact-certified LP, MIP, and Convex QP solves — zero install, zero model retention.</p>
   <div class="pills">
-    <a href="https://solvezilla.com/#get-started">Run locally with Codex →</a>
-    <a href="https://solvezilla.com/#get-started">Run locally with Claude Code →</a>
-    <a href="https://solvezilla.com/#get-started">Run locally with Antigravity →</a>
+    <a href="https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcp.solvezilla.com%2Fmcp">Connect in Google Gemini →</a>
+    <a href="https://solvezilla.com/#get-started">Run locally with Codex / Claude / Antigravity →</a>
+    <a href="https://github.com/solvezilla/solvezilla-mcp">GitHub (solvezilla/solvezilla-mcp) →</a>
   </div>
 </div></section>
 <main><div class="wrap">
