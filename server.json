@@ -4,7 +4,7 @@
   "description": "Exact-certified LP, MIP, and Convex QP optimization solver with independent rational proof verification (Free hosted tier + local self-host).",
   "version": "1.0.23",
   "repository": {
-    "url": "https://github.com/RyanfCooper/solvezilla-mcp",
+    "url": "https://github.com/solvezilla/solvezilla-mcp",
     "source": "github"
   },
   "websiteUrl": "https://solvezilla.com/",

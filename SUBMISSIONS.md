@@ -38,8 +38,8 @@ Everything needed to submit **`https://mcp.solvezilla.com`** across all major AI
 
 ## 3. Google — Gemini CLI Extensions Gallery & Connected Console
 - **Gemini CLI / Antigravity Gallery (auto-indexed, zero form!):**
-  1. Make `RyanfCooper/solvezilla-mcp` **Public** on GitHub.
-  2. Add repository topic **`gemini-cli-extension`** (root `gemini-extension.json` + `GEMINI.md` are already in place).
+  1. `https://github.com/solvezilla/solvezilla-mcp` is **Public** on GitHub.
+  2. Repository topic **`gemini-cli-extension`** is set (root `gemini-extension.json` + `GEMINI.md` are already in place).
 - **Gemini Enterprise / Google Connected Console:**
   1. Request developer access in Google Connected Console.
   2. Register `https://mcp.solvezilla.com/mcp` (Streamable HTTP, Let's Encrypt CA TLS) and submit for review.

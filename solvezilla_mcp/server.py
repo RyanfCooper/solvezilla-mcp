@@ -407,6 +407,8 @@ LANDING_HTML = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.png" type="image/png">
 <title>SolveZilla · Hosted Free MCP &amp; Optimization API</title>
 <style>
 *{{box-sizing:border-box}}
@@ -640,6 +642,15 @@ class SolveZillaMCPHandler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", LANDING_HTML.encode("utf-8"))
         elif path == "/healthz":
             self._send_json(HTTPStatus.OK, {"ok": True, "service": SERVER_NAME, "version": __version__})
+        elif path in ("/favicon.ico", "/favicon.png"):
+            fname = "favicon.ico" if path.endswith(".ico") else "favicon.png"
+            ctype = "image/x-icon" if fname.endswith(".ico") else "image/png"
+            fpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", fname)
+            if os.path.isfile(fpath):
+                with open(fpath, "rb") as fp:
+                    self._send_bytes(HTTPStatus.OK, ctype, fp.read())
+            else:
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
         elif path == "/openapi.json":
             self._send_json(HTTPStatus.OK, _openapi_spec())
         elif path == "/v1/limits":
