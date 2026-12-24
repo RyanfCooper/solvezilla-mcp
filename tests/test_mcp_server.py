@@ -138,6 +138,26 @@ def test_rest_qp_lp_file_and_verify(live_server: str):
     assert code == 200 and q3res["status"] == "optimal"
     assert abs(q3res["objective"] - (-11.0)) < 1e-6
 
+    # 1b2. Friendly sense/rhs alias and structured error hints
+    code, alias_res = _http_json(
+        f"{live_server}/v1/solve/mip",
+        {
+            "sense": "min",
+            "variables": [{"name": "x", "obj": 3, "lb": 0, "type": "integer"}],
+            "constraints": [{"name": "c", "terms": {"x": 1}, "sense": ">=", "rhs": 2}],
+        },
+    )
+    assert code == 200 and alias_res["status"] == "optimal" and alias_res["objective"] == 6.0
+
+    code, err_res = _http_json(
+        f"{live_server}/v1/solve/mip",
+        {
+            "variables": [{"name": "x", "obj": 1}],
+            "constraints": [{"name": "bad", "terms": {"missing_var": 1}, "lb": 1}],
+        },
+    )
+    assert code == 200 and err_res["status"] == "error" and "variables" in err_res.get("hint", "")
+
     # 1c. exact_verified must be False when only primal feasibility was checked (proof_bundle_verified is None)
     import solvezilla_mcp.worker as wmod
     from types import SimpleNamespace

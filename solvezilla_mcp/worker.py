@@ -197,7 +197,7 @@ def _build_linear_model(spec: dict[str, Any]):
         if vname in name_to_idx:
             raise ValueError(f"Duplicate variable name: {vname!r}")
         name_to_idx[vname] = idx
-        vtype = str(v.get("vtype", "continuous")).strip().lower()
+        vtype = str(v.get("vtype", v.get("type", "continuous"))).strip().lower()
         if vtype in ("binary", "bin", "b"):
             is_int = True
             lb = _opt_fraction(v.get("lb", 0), f"{vname}.lb")
@@ -242,6 +242,17 @@ def _build_linear_model(spec: dict[str, Any]):
         if "eq" in c and c["eq"] is not None:
             eq_v = _to_fraction(c["eq"], f"{cname}.eq")
             lo, hi = eq_v, eq_v
+        elif "sense" in c and "rhs" in c and c["rhs"] is not None:
+            s_raw = str(c["sense"]).strip().lower()
+            rhs_v = _to_fraction(c["rhs"], f"{cname}.rhs")
+            if s_raw in ("<=", "le", "l"):
+                lo, hi = None, rhs_v
+            elif s_raw in (">=", "ge", "g"):
+                lo, hi = rhs_v, None
+            elif s_raw in ("==", "=", "eq", "e"):
+                lo, hi = rhs_v, rhs_v
+            else:
+                raise ValueError(f"Constraint {cname!r} has invalid sense {c['sense']!r}; use '<=', '>=', or '==' (or lb/ub/eq)")
         else:
             lo = _opt_fraction(c.get("lb", c.get("ge", None)), f"{cname}.lb")
             hi = _opt_fraction(c.get("ub", c.get("le", None)), f"{cname}.ub")
@@ -310,9 +321,22 @@ def _build_qp_model(spec: dict[str, Any]):
         if "eq" in c and c["eq"] is not None:
             eq_v = _to_fraction(c["eq"], f"{cname}.eq")
             lo, hi = eq_v, eq_v
+        elif "sense" in c and "rhs" in c and c["rhs"] is not None:
+            s_raw = str(c["sense"]).strip().lower()
+            rhs_v = _to_fraction(c["rhs"], f"{cname}.rhs")
+            if s_raw in ("<=", "le", "l"):
+                lo, hi = None, rhs_v
+            elif s_raw in (">=", "ge", "g"):
+                lo, hi = rhs_v, None
+            elif s_raw in ("==", "=", "eq", "e"):
+                lo, hi = rhs_v, rhs_v
+            else:
+                raise ValueError(f"Constraint {cname!r} has invalid sense {c['sense']!r}; use '<=', '>=', or '==' (or lb/ub/eq)")
         else:
             lo = _opt_fraction(c.get("lb", c.get("ge", None)), f"{cname}.lb")
             hi = _opt_fraction(c.get("ub", c.get("le", None)), f"{cname}.ub")
+        if lo is None and hi is None:
+            raise ValueError(f"Constraint {cname!r} must specify at least one of `lb`/`ge`, `ub`/`le`, or `eq`")
         cons_list.append(Constraint(cname, terms, lo, hi))
 
     raw_q = spec.get("quad_objective") or []
@@ -551,10 +575,29 @@ def _handle_request(req: dict[str, Any]) -> dict[str, Any]:
             "objective": _clean_float(exact_obj) if feasible else None,
             "objective_exact": str(exact_obj) if feasible else None,
             "violations": violations,
-            "solvezilla": _tier_footer(len(model.variables), len(model.constraints), nnz, feasible),
+            "solvezilla": _tier_footer(len(model.variables), len(model.constraints), nnz, feasible, primal_verified=feasible),
         }
 
     raise ValueError(f"Unknown action: {action!r}")
+
+
+def _error_hint(exc: Exception) -> str:
+    msg = str(exc).lower()
+    if "positive semidefinite" in msg or "psd" in msg or "nonconvex" in msg or "indefinite" in msg:
+        return (
+            "Hosted solve_qp requires a convex quadratic objective (Q positive semidefinite for minimize, "
+            "negative semidefinite for maximize; remember quad_objective represents 0.5 * x^T Q x). "
+            "For nonconvex QP/NLP/MINLP, install SolveZilla locally: https://solvezilla.com/#get-started."
+        )
+    if "unknown variable" in msg:
+        return "Every variable referenced in `constraints[].terms` or `quad_objective` must be declared in `variables` with an exact matching `name`."
+    if "must specify at least one of" in msg or "invalid sense" in msg:
+        return "Specify constraint bounds using `lb` (>=), `ub` (<=), or `eq` (==) — or `sense` ('<=','>=','==') with `rhs`."
+    if "quad_objective" in msg:
+        return "Pass `quad_objective` as a list of [var_i, var_j, Q_ij] entries representing 0.5 * x^T Q x (e.g. [['x','x',2]] for x^2)."
+    if "vtype" in msg:
+        return "Use `vtype` in {'continuous', 'integer', 'binary'}."
+    return "Check input field names and numeric bounds against the tool schema, or call `get_pricing_and_limits` for hosted caps."
 
 
 def main() -> None:
@@ -565,7 +608,7 @@ def main() -> None:
         resp = _handle_request(req)
         print(json.dumps(resp))
     except Exception as exc:
-        print(json.dumps({"status": "error", "error": f"{type(exc).__name__}: {exc}"}))
+        print(json.dumps({"status": "error", "error": f"{type(exc).__name__}: {exc}", "hint": _error_hint(exc)}))
         sys.exit(0)
 
 

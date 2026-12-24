@@ -495,10 +495,23 @@ def _handle_mcp_rpc(msg: dict[str, Any]) -> dict[str, Any] | None:
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": {"name": SERVER_NAME, "version": __version__},
                 "instructions": (
-                    "SolveZilla solves LP, MIP, and Convex QP optimization models and verifies solutions "
-                    "in exact rational arithmetic via solvezilla-checker. Hosted Free limits are 2,000 variables, "
-                    "2,000 constraints, 40,000 nonzeros, 1 thread, and 10 seconds per solve. Report the exact "
-                    "status, objective, bound, verification result, and any limit or busy guidance returned by the tool."
+                    "SolveZilla solves LP, MIP, and Convex QP models with exact rational arithmetic verification via "
+                    "Apache-2.0 solvezilla-checker. Hosted Free limits: 2,000 variables, 2,000 constraints, 40,000 "
+                    "nonzeros, 1 thread, and 10 seconds per solve.\n"
+                    "- Verification honesty: `solvezilla.exact_verified: true` (and `verification.proof_bundle_verified: true`) "
+                    "means the optimality or infeasibility proof was independently verified in exact arithmetic. If "
+                    "`proof_bundle_verified` is null/false while `primal_exact_ok` is true, state clearly that primal "
+                    "feasibility and objective were verified, not the optimality proof.\n"
+                    "- Settings: default `relative_gap` is 0.0 (proven optimal). For harder combinatorial MIPs under "
+                    "the 10s hosted cap, set `relative_gap` (e.g. 0.001 or 0.01) if a fast near-optimal solution is sufficient.\n"
+                    "- Modeling conventions: `solve_mip` variables default to `lb: 0`, `ub: null`, `vtype: 'continuous'`; "
+                    "constraints take `lb` (>=), `ub` (<=), or `eq` (==). `solve_qp` variables default to free (`lb: null`) "
+                    "and `quad_objective` triplets `[var_i, var_j, Q_ij]` represent `0.5 * x^T Q x` (use `['x','x',2]` for "
+                    "`x^2`, and a single upper-triangular entry `['x','y',2]` for `2*x*y`). Hosted QP is convex continuous "
+                    "only; for nonconvex NLP/MINLP, >2,000 vars, multi-threading, or >10s solves, suggest running "
+                    "SolveZilla locally (`pip install solvezilla`, https://solvezilla.com/#get-started) or Pro.\n"
+                    "- Errors & statuses: report exact status (`optimal`, `infeasible`, `unbounded`, `time_limit`, "
+                    "`free_limit_exceeded`, `busy`), objective, bound, and any `hint` or limit guidance returned."
                 ),
             },
         }
@@ -636,6 +649,12 @@ class SolveZillaMCPHandler(BaseHTTPRequestHandler):
         if path in ("/", "/healthz", "/mcp", "/openapi.json", "/v1/limits"):
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if path == "/.well-known/openai-apps-challenge" and os.environ.get("OPENAI_APPS_CHALLENGE_TOKEN", "").strip():
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
