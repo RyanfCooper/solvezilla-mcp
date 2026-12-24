@@ -3,7 +3,7 @@ services:
     build:
       context: .
       args:
-        SOLVEZILLA_VERSION: "1.0.23"
+        SOLVEZILLA_VERSION: "1.0.24"
     container_name: solvezilla-mcp
     restart: unless-stopped
     read_only: true

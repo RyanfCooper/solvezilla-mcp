@@ -15,7 +15,7 @@ RUN groupadd --system --gid 10001 solvezilla && \
 WORKDIR /app
 
 # Install official SolveZilla + open-source SolveZilla Checker wheels (zero other deps)
-ARG SOLVEZILLA_VERSION=1.0.23
+ARG SOLVEZILLA_VERSION=1.0.24
 RUN pip install --only-binary=:all: \
     "solvezilla==${SOLVEZILLA_VERSION}" \
     "solvezilla-checker==${SOLVEZILLA_VERSION}"

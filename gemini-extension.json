@@ -1,6 +1,6 @@
 {
   "name": "solvezilla",
-  "version": "1.0.23",
+  "version": "1.0.24",
   "description": "Exact-certified LP, MIP, and Convex QP optimization solver powered by SolveZilla and open-source SolveZilla Checker.",
   "mcpServers": {
     "solvezilla": {

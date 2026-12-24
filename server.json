@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
   "name": "com.solvezilla/solvezilla-mcp",
   "description": "Exact-certified LP, MIP, and Convex QP optimization solver with independent rational proof verification (Free hosted tier + local self-host).",
-  "version": "1.0.23",
+  "version": "1.0.24",
   "repository": {
     "url": "https://github.com/solvezilla/solvezilla-mcp",
     "source": "github"
