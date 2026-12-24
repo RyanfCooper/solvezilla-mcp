@@ -125,10 +125,18 @@ def _upgrade_payload(reason: str, limits_used: dict[str, Any] | None = None) -> 
     }
 
 
-def _tier_footer(n_vars: int, n_cons: int, n_nnz: int, exact_verified: bool, status: str = "") -> dict[str, Any]:
+def _tier_footer(
+    n_vars: int,
+    n_cons: int,
+    n_nnz: int,
+    exact_verified: bool,
+    primal_verified: bool = False,
+    status: str = "",
+) -> dict[str, Any]:
     footer: dict[str, Any] = {
         "tier": "free_hosted",
         "exact_verified": exact_verified,
+        "primal_verified": primal_verified,
         "limits_used": {
             "variables": n_vars,
             "constraints": n_cons,
@@ -336,6 +344,7 @@ def _build_qp_model(spec: dict[str, Any]):
         variables=tuple(vars_list),
         linear_constraints=tuple(cons_list),
         quad_objective=tuple(quad_terms),
+        quad_format="triplets",
         offset=offset,
         maximize=maximize,
         name=str(spec.get("name") or "mcp_qp")[:64],
@@ -391,7 +400,8 @@ def _format_solution(model: Any, res: Any, solve_s: float, n_nnz: int, do_verify
     if obj_f is not None and bnd_f is not None:
         gap = 0.0 if obj_f == bnd_f else abs(obj_f - bnd_f) / max(1.0, abs(obj_f))
 
-    exact_ok = bool(ver["proof_bundle_verified"] or ver["primal_exact_ok"])
+    proof_ok = ver["proof_bundle_verified"] is True
+    primal_ok = ver["primal_exact_ok"] is True
     return {
         "status": str(res.status),
         "objective": obj_f,
@@ -403,7 +413,14 @@ def _format_solution(model: Any, res: Any, solve_s: float, n_nnz: int, do_verify
         "solution": sol_map,
         "solution_omitted_zeros": bool(sol_map is not None and n_vars > 200),
         "verification": ver,
-        "solvezilla": _tier_footer(n_vars, n_cons, n_nnz, exact_ok, status=str(res.status)),
+        "solvezilla": _tier_footer(
+            n_vars,
+            n_cons,
+            n_nnz,
+            exact_verified=proof_ok,
+            primal_verified=primal_ok,
+            status=str(res.status),
+        ),
     }
 
 

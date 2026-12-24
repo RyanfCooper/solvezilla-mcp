@@ -124,6 +124,40 @@ def test_rest_qp_lp_file_and_verify(live_server: str):
     assert code == 200 and qres["status"] == "optimal"
     assert abs(qres["objective"] - (-4.5)) < 1e-6
 
+    # 1b. 3-variable QP with 3 diagonal terms must never trigger 3x3 ambiguity
+    qp3_body = {
+        "variables": [
+            {"name": "x", "obj": -2, "lb": 0},
+            {"name": "y", "obj": -4, "lb": 0},
+            {"name": "z", "obj": -6, "lb": 0},
+        ],
+        "quad_objective": [["x", "x", 2], ["y", "y", 2], ["z", "z", 2]],
+        "constraints": [{"name": "sum3", "terms": {"x": 1, "y": 1, "z": 1}, "eq": 3}],
+    }
+    code, q3res = _http_json(f"{live_server}/v1/solve/qp", qp3_body)
+    assert code == 200 and q3res["status"] == "optimal"
+    assert abs(q3res["objective"] - (-11.0)) < 1e-6
+
+    # 1c. exact_verified must be False when only primal feasibility was checked (proof_bundle_verified is None)
+    import solvezilla_mcp.worker as wmod
+    from types import SimpleNamespace
+    from fractions import Fraction
+
+    fake_model = SimpleNamespace(
+        variables=(SimpleNamespace(name="x"),),
+        constraints=(),
+        objective_if_feasible=lambda pt: Fraction(2),
+    )
+    fake_res = SimpleNamespace(status="optimal", objective=Fraction(2), bound=Fraction(2), point=(Fraction(2),), nodes=1)
+    orig_check = wmod._run_exact_bundle_check
+    wmod._run_exact_bundle_check = lambda m, r: {"primal_exact_ok": True, "proof_bundle_verified": None, "proof_format": None}
+    try:
+        fmt = wmod._format_solution(fake_model, fake_res, 0.01, 1, True)
+        assert fmt["solvezilla"]["primal_verified"] is True
+        assert fmt["solvezilla"]["exact_verified"] is False
+    finally:
+        wmod._run_exact_bundle_check = orig_check
+
     # 2. Raw LP file solve
     lp_text = (
         "Minimize\n  obj: 4 day + 5 night + 3 ot\n"
