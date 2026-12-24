@@ -1,13 +1,24 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.solvezilla/solvezilla-mcp",
-  "description": "Exact-certified LP, MIP, and Convex QP optimization solver with independent rational proof verification (Free hosted tier + local self-host).",
+  "title": "SolveZilla",
+  "description": "Exact-certified LP, MIP, and Convex QP solver with independent rational proof verification.",
   "version": "1.0.24",
   "repository": {
     "url": "https://github.com/solvezilla/solvezilla-mcp",
     "source": "github"
   },
   "websiteUrl": "https://solvezilla.com/",
+  "icons": [
+    {
+      "src": "https://solvezilla.com/favicon.svg",
+      "mimeType": "image/svg+xml"
+    },
+    {
+      "src": "https://solvezilla.com/favicon.png",
+      "mimeType": "image/png"
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",
